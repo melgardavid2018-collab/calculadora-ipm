@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora IPM - El Salvador</title>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; line-height: 1.5; }
+    .container { max-width: 760px; margin: 0 auto; }
+    header { background: var(--primary); color: white; padding: 24px; border-radius: 12px; margin-bottom: 20px; }
+    header h1 { margin: 0 0 8px 0; font-size: 1.5rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+    .privacy-badge {
+      background: #e0f2fe; color: #0369a1; padding: 12px 16px; border-radius: 8px;
+      font-size: 0.9rem; margin-bottom: 20px; border-left: 4px solid #0284c7;
+    }
+    .dimension {
+      background: var(--card); border-radius: 12px; padding: 20px;
+      margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .dimension h2 {
+      margin: 0 0 16px 0; font-size: 1.15rem; color: var(--primary);
+      border-bottom: 2px solid var(--bg); padding-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .dimension h2 span { font-size: 0.8rem; color: var(--muted); font-weight: normal; }
+    .question {
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    .question:last-child { border-bottom: none; padding-bottom: 0; }
+    .q-text { flex: 1; }
+    .q-title { font-weight: 600; display: block; margin-bottom: 2px; }
+    .q-desc { font-size: 0.85rem; color: var(--muted); }
+    .options { display: flex; gap: 8px; shrink: 0; }
+    .options label {
+      cursor: pointer; padding: 8px 16px; border: 1px solid var(--border);
+      border-radius: 8px; font-weight: 600; font-size: 0.9rem; transition: all 0.15s;
+      user-select: none;
+    }
+    .options input { display: none; }
+    .options label:has(input[value="1"]:checked) {
+      background: #fee2e2; border-color: var(--danger); color: var(--danger);
+    }
+    .options label:has(input[value="0"]:checked) {
+      background: #dcfce7; border-color: var(--success); color: var(--success);
+    }
+    .actions { display: flex; gap: 12px; margin: 24px 0; }
+    button {
+      flex: 1; padding: 14px; border: none; border-radius: 10px;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-calc { background: var(--primary); color: white; }
+    .btn-calc:hover { opacity: 0.95; }
+    .btn-reset { background: #e2e8f0; color: var(--text); flex: 0.4; }
+    #resultado {
+      display: none; padding: 24px; border-radius: 12px; margin-bottom: 40px;
+      border: 2px solid transparent;
+    }
+    #resultado.pobre { background: var(--danger-bg); border-color: var(--danger); }
+    #resultado.no-pobre { background: var(--success-bg); border-color: var(--success); }
+    .res-header { font-size: 1.35rem; font-weight: 800; margin-bottom: 8px; }
+    .pobre .res-header { color: var(--danger); }
+    .no-pobre .res-header { color: var(--success); }
+    .metrics { display: flex; gap: 16px; margin: 16px 0; flex-wrap: wrap; }
+    .metric-box {
+      background: white; padding: 12px 16px; border-radius: 8px; flex: 1;
+      min-width: 140px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .metric-box small { color: var(--muted); display: block; }
+    .metric-box strong { font-size: 1.4rem; }
+    @media (max-width: 600px) {
+      .question { flex-direction: column; align-items: flex-start; }
+      .options { width: 100%; }
+      .options label { flex: 1; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Medición del Índice de Pobreza Multidimensional (IPM-ES)</h1>
+      <p>Autoevaluación confidencial basada en las 5 dimensiones y 20 indicadores oficiales de El Salvador.</p>
+    </header>
+
+    <div class="privacy-badge">
+      <strong>🔒 Privacidad garantizada:</strong> Tus respuestas se calculan únicamente en este dispositivo. Nadie más (ni el docente ni tus compañeros) puede ver lo que seleccionas.
+    </div>
+
+    <form id="ipmForm"></form>
+
+    <div class="actions">
+      <button type="button" class="btn-calc" onclick="calcularIPM()">Calcular mi resultado</button>
+      <button type="button" class="btn-reset" onclick="reiniciar()">Borrar</button>
+    </div>
+
+    <div id="resultado"></div>
+  </div>
+
+  <script>
+    const dimensiones = [
+      {
+        nombre: "1. Educación",
+        indicadores: [
+          { titulo: "Inasistencia escolar", desc: "¿Hay algún niño, niña o adolescente (4 a 17 años) en el hogar que no asiste a la escuela?" },
+          { titulo: "Rezago educativo", desc: "¿Hay algún estudiante en el hogar con dos o más años de atraso respecto al grado que corresponde a su edad?" },
+          { titulo: "Cuido temprano inadecuado", desc: "¿Hay niños menores de 7 años que pasan solos o al cuidado de otro menor de edad?" },
+          { titulo: "Baja educación de adultos", desc: "¿Algún adulto (18 años o más) no completó la educación básica (9.º grado) o tiene analfabetismo?" }
+        ]
+      },
+      {
+        nombre: "2. Condiciones de la vivienda",
+        indicadores: [
+          { titulo: "Materiales inadecuados de techo", desc: "¿El techo de la vivienda es de lámina deteriorada, paja, palma, desechos o plástico?" },
+          { titulo: "Materiales inadecuados de piso y pared", desc: "¿La vivienda tiene piso de tierra o paredes de lámina, adobe sin repellar, bahareque o desechos?" },
+          { titulo: "Hacinamiento", desc: "¿Viven 3 o más personas por cada dormitorio disponible en el hogar?" },
+          { titulo: "Inseguridad en la tenencia del terreno", desc: "¿El hogar habita la vivienda en calidad de ocupante gratuito, invadido o sin respaldo legal?" }
+        ]
+      },
+      {
+        nombre: "3. Trabajo y seguridad social",
+        indicadores: [
+          { titulo: "Subempleo e inestabilidad laboral", desc: "¿Algún miembro ocupado trabaja menos de 40 horas deseando trabajar más, gana menos del mínimo o tiene empleo eventual?" },
+          { titulo: "Desempleo", desc: "¿Algún miembro del hogar está desocupado y buscando trabajo activamente?" },
+          { titulo: "Falta de acceso a seguridad social", desc: "¿Carece el hogar de miembros afiliados o beneficiarios del ISSS, Bienestar Magisterial, IPSFA o sistema de pensiones?" },
+          { titulo: "Trabajo infantil", desc: "¿Realiza algún niño, niña o adolescente (5 a 17 años) actividades laborales que interfieren con su desarrollo o estudio?" }
+        ]
+      },
+      {
+        nombre: "4. Salud, servicios básicos y seguridad alimentaria",
+        indicadores: [
+          { titulo: "Falta de acceso a servicios de salud", desc: "¿Algún miembro tuvo necesidad de atención médica y no pudo acceder por falta de dinero, distancia o atención?" },
+          { titulo: "Falta de acceso a agua potable", desc: "¿El hogar carece de conexión domiciliaria de agua por cañería o acceso continuo a fuente segura?" },
+          { titulo: "Falta de acceso a saneamiento", desc: "¿El hogar carece de inodoro conectado a alcantarillado o fosa séptica exclusiva para el hogar?" },
+          { titulo: "Inseguridad alimentaria", desc: "¿En los últimos 3 meses, por falta de recursos, algún miembro se quedó sin alimentos o sintió hambre sin poder comer?" }
+        ]
+      },
+      {
+        nombre: "5. Calidad del hábitat",
+        indicadores: [
+          { titulo: "Falta de espacios públicos de esparcimiento", desc: "¿Carece la comunidad de parques, canchas o zonas verdes seguras para la recreación familiar?" },
+          { titulo: "Incidencia de crimen y delito", desc: "¿Algún miembro del hogar fue víctima de robo, hurto, extorsión u otro delito en el último año?" },
+          { titulo: "Restricciones debidas a la inseguridad", desc: "¿Los miembros del hogar limitan sus horarios o actividades cotidianas por temor a la delincuencia en la zona?" },
+          { titulo: "Exposición a daños y riesgos ambientales", desc: "¿La vivienda está ubicada en zona de riesgo de inundaciones, deslaves, quebradas o contaminación severa?" }
+        ]
+      }
+    ];
+
+    const form = document.getElementById("ipmForm");
+    let qIndex = 0;
+
+    dimensiones.forEach(dim => {
+      const section = document.createElement("div");
+      section.className = "dimension";
+      section.innerHTML = `<h2>${dim.nombre} <span>Peso: 20% (5% c/u)</span></h2>`;
+
+      dim.indicadores.forEach(ind => {
+        const qDiv = document.createElement("div");
+        qDiv.className = "question";
+        qDiv.innerHTML = `
+          <div class="q-text">
+            <span class="q-title">${qIndex + 1}. ${ind.titulo}</span>
+            <span class="q-desc">${ind.desc}</span>
+          </div>
+          <div class="options">
+            <label><input type="radio" name="q${qIndex}" value="1"> Sí</label>
+            <label><input type="radio" name="q${qIndex}" value="0"> No</label>
+          </div>
+        `;
+        section.appendChild(qDiv);
+        qIndex++;
+      });
+      form.appendChild(section);
+    });
+
+    function calcularIPM() {
+      let carencias = 0;
+      let respondidas = 0;
+
+      for (let i = 0; i < 20; i++) {
+        const seleccionada = document.querySelector(`input[name="q${i}"]:checked`);
+        if (seleccionada) {
+          respondidas++;
+          carencias += parseInt(seleccionada.value, 10);
+        }
+      }
+
+      if (respondidas < 20) {
+        alert(`Faltan ${20 - respondidas} preguntas por responder. Por favor marca "Sí" o "No" en los 20 indicadores.`);
+        return;
+      }
+
+      const porcentaje = carencias * 5;
+      const esPobre = carencias >= 7;
+      const resDiv = document.getElementById("resultado");
+
+      resDiv.className = esPobre ? "pobre" : "no-pobre";
+      resDiv.style.display = "block";
+      resDiv.innerHTML = `
+        <div class="res-header">
+          ${esPobre 
+            ? "Resultado: Hogar en situación de Pobreza Multidimensional" 
+            : "Resultado: Hogar NO pobre multidimensionalmente"}
+        </div>
+        <p>${esPobre 
+          ? "El hogar alcanza o supera el umbral oficial de El Salvador (k = 35% o 7 privaciones acumuladas)." 
+          : "El hogar se encuentra por debajo del umbral oficial de El Salvador (k = 35% o 7 privaciones acumuladas)."}</p>
+        <div class="metrics">
+          <div class="metric-box"><small>Carencias acumuladas</small><strong>${carencias} de 20</strong></div>
+          <div class="metric-box"><small>Porcentaje ponderado</small><strong>${porcentaje}%</strong></div>
+          <div class="metric-box"><small>Umbral oficial (k)</small><strong>35% (7)</strong></div>
+        </div>
+        <small style="color: #475569;">Nota: Puedes presionar "Borrar" para limpiar tus respuestas de la pantalla inmediatamente.</small>
+      `;
+      resDiv.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function reiniciar() {
+      document.getElementById("ipmForm").reset();
+      document.getElementById("resultado").style.display = "none";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>
